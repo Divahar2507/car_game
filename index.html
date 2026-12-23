@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>TurboLane — Code &amp; Math Highway Racer</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="stage">
+    <!-- Top HUD -->
+    <header class="hud" id="hud">
+      <div class="hud-left">
+        <div class="stat">
+          <span class="stat-label">SCORE</span>
+          <span class="stat-value" id="hudScore">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">BEST</span>
+          <span class="stat-value accent" id="hudBest">0</span>
+        </div>
+        <div class="stat desktop-stat">
+          <span class="stat-label">LV</span>
+          <span class="stat-value" id="hudLevel">1</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="lives" id="hudLives" aria-label="Lives">❤️❤️❤️</div>
+        <div class="nitro-wrap" title="Nitro Boost (Space)">
+          <span class="nitro-label">NITRO</span>
+          <div class="nitro-bar"><div class="nitro-fill" id="hudNitro"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <span class="streak-pill hidden" id="hudStreak">🔥 x2</span>
+        <button class="hud-btn" id="soundBtn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button class="hud-btn" id="pauseBtn" title="Pause (P)" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Quiz Question Banner (appears when an Answer Gate is approaching) -->
+    <div class="quiz-banner hidden" id="quizBanner" aria-live="polite">
+      <span class="quiz-tag" id="quizTag">MATH</span>
+      <span class="quiz-prompt" id="quizPrompt">12 + 19 = ?</span>
+      <span class="quiz-hint">Steer to the right lane!</span>
+    </div>
+
+    <!-- Game Canvas -->
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="gameCanvas" width="480" height="720"></canvas>
+
+      <!-- Feedback Flash Toast inside canvas -->
+      <div class="feedback-banner hidden" id="feedbackBanner"></div>
+
+      <!-- Start Overlay -->
+      <div class="overlay" id="startOverlay">
+        <div class="panel">
+          <div class="logo-badge">🏎️</div>
+          <h1 class="game-title">TurboLane</h1>
+          <p class="game-tagline">Dodge traffic, smash the right answer gate &amp; level up your brain!</p>
+
+          <div class="picker-group">
+            <span class="picker-label">Game Mode</span>
+            <div class="chips" id="modeChips">
+              <button class="chip active" data-mode="mixed">⚡ Mixed</button>
+              <button class="chip" data-mode="math">➗ Maths</button>
+              <button class="chip" data-mode="code">💻 Coding</button>
+              <button class="chip" data-mode="arcade">🏁 Pure Drive</button>
+            </div>
+          </div>
+
+          <div class="picker-group">
+            <span class="picker-label">Speed</span>
+            <div class="chips" id="speedChips">
+              <button class="chip" data-speed="chill">Chill</button>
+              <button class="chip active" data-speed="normal">Normal</button>
+              <button class="chip" data-speed="turbo">Turbo</button>
+            </div>
+          </div>
+
+          <button class="play-btn" id="startBtn">START RACE</button>
+
+          <div class="controls-legend">
+            <span><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> Steer</span>
+            <span><kbd>Space</kbd> Nitro</span>
+            <span><kbd>P</kbd> Pause</span>
+          </div>
+          <div class="best-strip" id="startBestStrip"></div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div class="overlay hidden" id="pauseOverlay">
+        <div class="panel compact">
+          <h2>Paused</h2>
+          <p class="muted">Take a breather — the highway waits for you.</p>
+          <div class="btn-row">
+            <button class="play-btn" id="resumeBtn">RESUME</button>
+            <button class="secondary-btn" id="restartFromPauseBtn">MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div class="overlay hidden" id="gameOverOverlay">
+        <div class="panel">
+          <div class="go-badge" id="goBadge">RACE OVER</div>
+          <h2 id="goScoreTitle">Score: 0</h2>
+
+          <div class="summary-grid">
+            <div class="summary-box">
+              <span class="s-label">Best</span>
+              <span class="s-val" id="goBest">0</span>
+            </div>
+            <div class="summary-box">
+              <span class="s-label">Distance</span>
+              <span class="s-val" id="goDist">0m</span>
+            </div>
+            <div class="summary-box">
+              <span class="s-label">Coins</span>
+              <span class="s-val" id="goCoins">0</span>
+            </div>
+            <div class="summary-box" id="goQuizBox">
+              <span class="s-label">Accuracy</span>
+              <span class="s-val" id="goAccuracy">—</span>
+            </div>
+          </div>
+
+          <div class="review-box hidden" id="reviewBox">
+            <div class="review-title">Quick Learn — Review Missed Gates</div>
+            <ul class="review-list" id="reviewList"></ul>
+          </div>
+
+          <div class="btn-row">
+            <button class="play-btn" id="playAgainBtn">DRIVE AGAIN</button>
+            <button class="secondary-btn" id="menuBtn">CHANGE MODE</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div class="touch-controls" id="touchControls">
+      <button class="touch-btn" id="btnLeft" aria-label="Steer Left">◀</button>
+      <button class="touch-btn touch-nitro" id="btnNitro" aria-label="Activate Nitro">⚡ NITRO</button>
+      <button class="touch-btn" id="btnRight" aria-label="Steer Right">▶</button>
+    </div>
+  </div>
+
+  <script src="./questions.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
